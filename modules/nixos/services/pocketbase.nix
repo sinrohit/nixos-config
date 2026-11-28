@@ -184,7 +184,9 @@ in
         globalConfig = lib.mkDefault ''
           auto_https off
         '';
-        virtualHosts."http://127.0.0.1:${toString proxyCfg.listenPort}".extraConfig = ''
+        virtualHosts."http://:${toString proxyCfg.listenPort}".extraConfig = ''
+          bind 127.0.0.1
+
           header {
             Strict-Transport-Security "max-age=31536000; includeSubDomains"
             X-Content-Type-Options "nosniff"
