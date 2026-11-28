@@ -53,7 +53,7 @@ let
   actions = {
     cache = "actions/cache@8b402f58fbc84540c8b491a91e594a4576fec3d7"; # v5.0.2
     checkout = "actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8"; # v6.0.1
-    update-flake-inputs = "mic92/update-flake-inputs@main";
+    update-flake-inputs = "mic92/update-flake-inputs@1e056167bd2101e587bd39deb2f64909b4759652"; # main
     nix-installer = "https://git.sinrohit.com/sinrohit/install-nix-action@v24";
   };
 
