@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
@@ -23,19 +22,6 @@ let
       };
     };
   };
-
-  # cloudflared expects a YAML config file
-  tunnelConfig = {
-    tunnel = cfg.tunnelName;
-    credentials-file = config.age.secrets.cloudflare-tunnel.path;
-    ingress =
-      (map (r: {
-        inherit (r) service hostname;
-      }) cfg.ingress)
-      ++ [ { service = "http_status:404"; } ]; # required catch-all
-  };
-
-  configFile = (pkgs.formats.yaml { }).generate "cloudflared-config.yaml" tunnelConfig;
 in
 {
   options.homelab.cloudflare-tunnel = {
@@ -70,7 +56,6 @@ in
     services.cloudflared = {
       enable = true;
       tunnels.${cfg.tunnelName} = {
-        inherit configFile;
         default = "http_status:404";
         ingress = lib.listToAttrs (
           map (r: {
