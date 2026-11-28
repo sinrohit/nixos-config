@@ -43,36 +43,29 @@
   networking = {
     hostId = "2dbce559";
     hostName = "clark";
-  };
+    networkmanager.enable = true;
+    useNetworkd = true;
+    nftables.enable = true;
 
-  # Enable networking
-  networking.networkmanager.enable = true;
-  networking.useNetworkd = true;
+    # Allow SSH unrestricted on Tailscale; rate-limited emergency SSH on LAN only (not microvm bridge)
+    firewall = {
+      interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+      extraInputRules = ''
+        iifname "enp2s0" tcp dport 22 ct state new limit rate 5/minute accept
+      '';
+    };
+  };
 
   # Set your time zone.
   time.timeZone = "Asia/Kolkata";
 
   services = {
-    # Configure keymap in X11
-    xserver.xkb = {
-      layout = "us";
-      variant = "";
-    }; # Enable CUPS to print documents.
-    printing.enable = true;
-
-    # Enable sound with pipewire.
-    pulseaudio.enable = false;
-    pipewire = {
-      enable = true;
-      alsa.enable = true;
-      alsa.support32Bit = true;
-      pulse.enable = true;
-    };
-
     openssh = {
       enable = true;
+      openFirewall = false;
       settings = {
         PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
       };
     };
@@ -96,10 +89,6 @@
 
   environment.pathsToLink = [ "/share/bash-completion" ];
 
-  security = {
-    rtkit.enable = true;
-  };
-
   age.secrets = {
     acme-cloudflare-sinrohit = {
       file = ../../secrets/acme-cloudflare-sinrohit.age;
@@ -114,7 +103,7 @@
     ente.enable = false;
     vaultwarden.enable = false;
     immich.enable = true;
-    forgejo.enable = true;
+    forgejo.enable = false;
     forgejo-runners.enable = false;
     nginx.enable = false;
     restic = {

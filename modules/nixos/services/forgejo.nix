@@ -42,10 +42,11 @@ in
         server = {
           DOMAIN = cfg.domain;
           ROOT_URL = "https://${cfg.domain}/";
+          HTTP_ADDR = "127.0.0.1";
           HTTP_PORT = cfg.port;
           LANDING_PAGE = "/sinrohit";
         };
-        log.LEVEL = "Trace";
+        log.LEVEL = "Info";
         service.DISABLE_REGISTRATION = true;
       };
     };
