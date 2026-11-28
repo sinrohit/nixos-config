@@ -23,9 +23,6 @@ jobs:
         - attr: nixosConfigurations.clark.config.system.build.toplevel
           hostPlatform: x86_64-linux
           name: clark
-        - attr: nixosConfigurations.firefly.config.system.build.toplevel
-          hostPlatform: x86_64-linux
-          name: firefly
         - attr: nixosConfigurations.pi.config.system.build.toplevel
           hostPlatform: aarch64-linux
           name: pi

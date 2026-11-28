@@ -9,7 +9,6 @@
       vaultwarden-vm = self.mkSystem.nixOS "vaultwarden-vm" { };
       trilium-vm = self.mkSystem.nixOS "trilium-vm" { };
       yuta = self.mkSystem.nixOS "yuta" { withHomeManager = true; };
-      firefly = self.mkSystem.nixOS "firefly" { };
       #riscv = self.mkSystem.nixOS "riscv" { };
     };
 
