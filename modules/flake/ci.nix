@@ -36,7 +36,6 @@ let
     "enigma"
     "ema"
     "vaultwarden-vm"
-    "stirling-pdf-vm"
     "trilium-vm"
   ];
 
