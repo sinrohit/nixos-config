@@ -37,6 +37,8 @@ let
     "ema"
     "vaultwarden-vm"
     "trilium-vm"
+    "ingress-vm"
+    "pocketbase-vm"
   ];
 
   # Autodiscover all hosts and filter out unsupported platforms

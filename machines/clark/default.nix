@@ -133,13 +133,29 @@
         "notes.sinrohit.com".extraConfig = ''
           reverse_proxy http://10.10.0.12:${toString config.homelab.trilium-server.port}
         '';
+        # Tailscale-only access to PocketBase Admin UI (/_/)
+        "pb-admin.sinrohit.com".extraConfig = ''
+          reverse_proxy http://10.20.0.14:${toString config.homelab.pocketbase.port}
+        '';
       };
     };
   };
 
+  # Persistent virtiofs share directories for DMZ VMs
+  systemd.tmpfiles.rules = [
+    "d /var/lib/ingress 0750 root root -"
+    "d /var/lib/ingress/ssh 0700 root root -"
+    "d /var/lib/pocketbase 0750 root ${toString config.homelab.pocketbase.uid} -"
+    "d /var/lib/pocketbase/pb_data 0750 ${toString config.homelab.pocketbase.uid} ${toString config.homelab.pocketbase.uid} -"
+  ];
+
   homelab.microvm-host = {
     enable = true;
     externalInterface = "enp2s0";
+    dmz = {
+      enable = true;
+      egressIps = [ "10.20.0.10" ]; # ingress-vm only
+    };
   };
 
   microvm.vms = {
@@ -150,6 +166,18 @@
       updateFlake = "github:sinrohit/nixos-config";
     };
     trilium-vm = {
+      flake = inputs.self;
+      autostart = true;
+      restartIfChanged = true;
+      updateFlake = "github:sinrohit/nixos-config";
+    };
+    ingress-vm = {
+      flake = inputs.self;
+      autostart = true;
+      restartIfChanged = true;
+      updateFlake = "github:sinrohit/nixos-config";
+    };
+    pocketbase-vm = {
       flake = inputs.self;
       autostart = true;
       restartIfChanged = true;
