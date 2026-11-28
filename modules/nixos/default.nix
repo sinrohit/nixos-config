@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   ...
 }:
 
@@ -7,6 +8,13 @@
 
   # Add ~/.local/bin to PATH
   environment.localBinInPath = true;
+
+  # Hardened SSH defaults across all NixOS hosts
+  services.openssh.settings = {
+    PasswordAuthentication = lib.mkDefault false;
+    KbdInteractiveAuthentication = lib.mkDefault false;
+    PermitRootLogin = lib.mkDefault "no";
+  };
 
   nix = {
     buildMachines = [

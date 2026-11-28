@@ -31,9 +31,7 @@
     hostName = "ema";
     # Interface is this on M4
     interfaces.ens160.useDHCP = true;
-    # Disable the firewall since we're in a VM and we want to make it
-    # easy to visit stuff in here. We only use NAT networking anyways.
-    firewall.enable = false;
+    firewall.enable = true;
   };
 
   time.timeZone = "Asia/Kolkata";
@@ -146,7 +144,7 @@
     openssh = {
       enable = true;
       settings = {
-        PasswordAuthentication = true;
+        PasswordAuthentication = false;
         PermitRootLogin = "no";
       };
     };
