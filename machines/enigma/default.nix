@@ -1,5 +1,4 @@
 {
-  config,
   pkgs,
   lib,
   inputs,
@@ -103,31 +102,9 @@
     st
   ];
 
-  nix.settings = {
-    trusted-users = [
-      "root"
-      "github-runner-runner1"
-      "rohit"
-    ];
-  };
-
-  age.secrets.github-runner-nixos-config-aarch64-linux.file = ../../secrets/github-runner-nixos-config-aarch64-linux.age;
-
   services = {
     tailscale.enable = true;
 
-    github-runners = {
-      "runner1" = {
-        enable = true;
-        name = "aarch64-linux-runner1";
-        url = "https://github.com/sinrohit/nixos-config";
-        tokenFile = config.age.secrets.github-runner-nixos-config-aarch64-linux.path;
-        extraPackages = with pkgs; [
-          cachix
-          python3
-        ];
-      };
-    };
     # Enable the X11 windowing system.
     xserver = {
       enable = true;

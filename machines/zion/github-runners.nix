@@ -27,7 +27,7 @@
 
   services.github-runners = {
     "runner" = {
-      enable = true;
+      enable = false;
       name = "macos-runner";
       url = "https://github.com/sinrohit/nixos-config";
       tokenFile = config.age.secrets.github-runner-nixos-config-macos.path;

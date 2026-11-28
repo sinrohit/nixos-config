@@ -6,9 +6,7 @@
 }:
 {
 
-  imports = [
-    ./github-runners.nix
-  ];
+  imports = [ ];
 
   # Use TouchID for `sudo` authentication
   security.pam.services.sudo_local.touchIdAuth = true;
@@ -23,7 +21,6 @@
       "@admin"
       "root"
       "${config.me.username}"
-      "_github-runner"
     ];
 
     channel.enable = false;
