@@ -29,6 +29,12 @@ in
       description = "Path to file containing CLOUDFLARE_DNS_API_TOKEN=...";
     };
 
+    allowedInterfaces = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "tailscale0" ];
+      description = "Network interfaces allowed to reach Caddy on ports 80 and 443";
+    };
+
     virtualHosts = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       default = { };
@@ -39,10 +45,13 @@ in
 
   config = lib.mkIf cfg.enable {
 
-    networking.firewall.allowedTCPPorts = [
-      80
-      443
-    ];
+    # Only expose Caddy on allowed interfaces (Tailscale by default, not LAN)
+    networking.firewall.interfaces = lib.genAttrs cfg.allowedInterfaces (_: {
+      allowedTCPPorts = [
+        80
+        443
+      ];
+    });
 
     # Caddy with the Cloudflare DNS plugin for DNS-01 challenges
     services.caddy = {
@@ -62,7 +71,22 @@ in
 
       environmentFile = cfg.cloudflareTokenFile;
 
-      inherit (cfg) virtualHosts;
+      virtualHosts = lib.mapAttrs (
+        _: vhost:
+        vhost
+        // {
+          extraConfig = ''
+            header {
+              Strict-Transport-Security "max-age=31536000; includeSubDomains"
+              X-Content-Type-Options "nosniff"
+              X-Frame-Options "SAMEORIGIN"
+              Referrer-Policy "strict-origin-when-cross-origin"
+              -Server
+            }
+            ${vhost.extraConfig or ""}
+          '';
+        }
+      ) cfg.virtualHosts;
 
     };
   };
