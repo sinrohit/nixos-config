@@ -1,4 +1,9 @@
-{ pkgs, inputs, ... }:
+{
+  pkgs,
+  lib,
+  inputs,
+  ...
+}:
 {
 
   imports = [
@@ -34,6 +39,8 @@
 
   networking.hostName = "pi";
 
+  time.timeZone = "Asia/Kolkata";
+
   environment.systemPackages = with pkgs; [
     git
     btop
@@ -41,29 +48,36 @@
 
   nixpkgs.hostPlatform = "aarch64-linux";
 
-  nix.settings.trusted-users = [
-    "root"
-    "@wheel"
-  ];
+  nix.settings = {
+    trusted-users = [
+      "root"
+      "@wheel"
+    ];
+
+    # Do not trust third-party binary caches on the internet-facing router
+    extra-substituters = lib.mkForce [ ];
+    extra-trusted-public-keys = lib.mkForce [ ];
+  };
 
   services = {
     openssh = {
       enable = true;
       settings = {
         PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
       };
     };
 
     tailscale = {
       enable = true;
+      useRoutingFeatures = "server";
       extraSetFlags = [ "--advertise-exit-node" ];
     };
   };
 
   # Allow unfree packages
   nixpkgs.config = {
-    allowBroken = true;
     allowUnfree = true;
   };
 

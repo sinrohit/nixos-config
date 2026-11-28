@@ -45,6 +45,10 @@ in
       fail2ban = {
         enable = true;
         inherit (cfg.fail2ban) maxretry bantime;
+        ignoreIP = [
+          "127.0.0.0/8"
+          "100.64.0.0/10" # Prevent accidental self-lockout over Tailscale
+        ];
         jails.sshd.settings = {
           enabled = true;
           filter = "sshd";
@@ -85,6 +89,25 @@ in
         "net.ipv4.tcp_synack_retries" = 2;
         "net.ipv4.tcp_syn_retries" = 5;
         "net.ipv4.tcp_rfc1337" = 1;
+        "net.ipv4.tcp_syncookies" = 1;
+
+        # Loose reverse-path filtering (compatible with Tailscale exit-node routing)
+        "net.ipv4.conf.all.rp_filter" = 2;
+        "net.ipv4.conf.default.rp_filter" = 2;
+
+        # Disable ICMP redirects and source routing
+        "net.ipv4.conf.all.accept_redirects" = 0;
+        "net.ipv4.conf.default.accept_redirects" = 0;
+        "net.ipv4.conf.all.secure_redirects" = 0;
+        "net.ipv4.conf.default.secure_redirects" = 0;
+        "net.ipv4.conf.all.send_redirects" = 0;
+        "net.ipv4.conf.default.send_redirects" = 0;
+        "net.ipv4.conf.all.accept_source_route" = 0;
+        "net.ipv4.conf.default.accept_source_route" = 0;
+
+        # Ignore ICMP broadcast pings and bogus error responses
+        "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
+        "net.ipv4.icmp_ignore_bogus_error_responses" = 1;
 
         "net.ipv4.conf.all.log_martians" = 1;
         "net.ipv4.conf.default.log_martians" = 1;
