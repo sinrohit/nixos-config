@@ -9,8 +9,8 @@ in
 
     host = lib.mkOption {
       type = lib.types.str;
-      default = "10.0.0.1";
-      description = "Address AdGuard Home web UI listens on";
+      default = "0.0.0.0";
+      description = "Address AdGuard Home web UI listens on (firewalled to tailscale0/lo only)";
     };
 
     port = lib.mkOption {
@@ -22,10 +22,9 @@ in
     bindHosts = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
-        "10.0.0.1"
-        "127.0.0.1"
+        "0.0.0.0"
       ];
-      description = "Addresses AdGuard DNS listens on";
+      description = "Addresses AdGuard DNS listens on (firewalled to lan0/tailscale0/lo only)";
     };
 
     upstreamDns = lib.mkOption {
@@ -90,7 +89,8 @@ in
       inherit (cfg) host port;
       settings = {
         dns = {
-          inherit (cfg) bindHosts ratelimit;
+          bind_hosts = cfg.bindHosts;
+          inherit (cfg) ratelimit;
           port = 53;
           bootstrap_dns = cfg.upstreamDns;
           upstream_dns = cfg.upstreamDns;
@@ -104,7 +104,7 @@ in
         };
         querylog = {
           enabled = true;
-          interval = "2160h";
+          interval = "168h";
         };
         statistics = {
           enabled = true;

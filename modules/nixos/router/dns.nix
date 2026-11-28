@@ -21,13 +21,7 @@ in
 
     localServices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [
-        "vault"
-        "immich"
-        "nextcloud"
-        "git"
-        "s3"
-      ];
+      default = [ ];
       description = "Subdomains to resolve locally to lanAddress";
     };
 
@@ -65,7 +59,7 @@ in
           "127.0.0.1"
           "::1"
         ];
-        verbosity = 3;
+        verbosity = 1;
         port = cfg.unboundPort;
         do-ip4 = true;
         do-ip6 = false;
@@ -85,8 +79,11 @@ in
         harden-dnssec-stripped = true;
         harden-below-nxdomain = true;
         val-clean-additional = true;
+        local-data = lib.mkIf (cfg.localServices != [ ]) (
+          map (svc: ''"${svc}.${cfg.domain}. IN A ${cfg.lanAddress}"'') cfg.localServices
+        );
       };
-      settings.remote-control.control-enable = true;
+      settings.remote-control.control-enable = false;
     };
   };
 }
