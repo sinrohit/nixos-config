@@ -10,7 +10,6 @@
       trilium-vm = self.mkSystem.nixOS "trilium-vm" { };
       yuta = self.mkSystem.nixOS "yuta" { withHomeManager = true; };
       firefly = self.mkSystem.nixOS "firefly" { };
-      comet = self.mkSystem.nixOS "comet" { };
       #riscv = self.mkSystem.nixOS "riscv" { };
     };
 
