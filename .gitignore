@@ -1,3 +1,9 @@
 .direnv
 result
 .pre-commit-config.yaml
+
+# Prevent committing plaintext secrets or private keys
+*.pem
+*.key
+.env
+.env.*

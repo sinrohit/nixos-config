@@ -30,6 +30,7 @@
           statix.enable = true;
           deadnix.enable = true;
           shellcheck.enable = true;
+          ripsecrets.enable = true;
           nixfmt.enable = false;
         };
       };
