@@ -87,6 +87,11 @@ in
       useNetworkd = true;
       useDHCP = false;
       nameservers = [ cfg.dns ];
+      nftables.enable = true;
+      # Only accept SSH from the host gateway (clark), never from other VMs
+      firewall.extraInputRules = ''
+        ip saddr ${cfg.gateway} tcp dport 22 accept
+      '';
     };
 
     networking.defaultGateway = {
@@ -103,9 +108,11 @@ in
 
       openssh = {
         enable = true;
+        openFirewall = false;
         settings = {
           PasswordAuthentication = false;
-          PermitRootLogin = "yes";
+          KbdInteractiveAuthentication = false;
+          PermitRootLogin = "no";
         };
       };
 
@@ -116,14 +123,24 @@ in
     };
 
     nix = {
+      buildMachines = lib.mkForce [ ];
       optimise.automatic = lib.mkForce false;
       settings.auto-optimise-store = lib.mkForce false;
     };
 
-    users.users.root.openssh.authorizedKeys = {
-      keys = config.users.users.rohit.openssh.authorizedKeys.keys;
-      keyFiles = config.users.users.rohit.openssh.authorizedKeys.keyFiles;
+    # Ephemeral MicroVMs have no persisted /etc/shadow:
+    # - hashedPassword = "*" unlocks SSH pubkey login for rohit while disabling password auth
+    # - hashedPassword = "!" locks root completely
+    users = {
+      mutableUsers = false;
+      users = {
+        ${config.me.username}.hashedPassword = "*";
+        root.hashedPassword = "!";
+      };
     };
+
+    # Allow rohit (key-only SSH from host gateway) to run sudo inside ephemeral MicroVMs
+    security.sudo.wheelNeedsPassword = false;
 
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 

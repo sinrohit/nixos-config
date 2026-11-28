@@ -16,12 +16,24 @@ in
     externalInterface = lib.mkOption {
       type = lib.types.str;
       default = "eno1";
-      description = "Uplink interface NAT traffic is masqueraded through";
+      description = "Uplink interface NAT traffic is masqueraded through (only used when enableNat = true)";
+    };
+
+    enableNat = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Whether to NAT outbound traffic from microVMs to LAN/internet (disabled by default for isolation)";
     };
 
   };
 
   config = lib.mkIf cfg.enable {
+    # Prevent NetworkManager from interfering with systemd-networkd bridge/TAP interfaces
+    networking.networkmanager.unmanaged = [
+      "interface-name:microvm"
+      "interface-name:vm-*"
+    ];
+
     # Bridge that all VM TAP interfaces join
     systemd.network = {
       netdevs."10-microvm".netdevConfig = {
@@ -35,19 +47,20 @@ in
           networkConfig.ConfigureWithoutCarrier = true;
         };
         # Any TAP interface the microvm systemd services create gets bridged
+        # Isolated = true blocks L2 VM-to-VM traffic on the bridge (VMs can only reach the host)
         "11-microvm-tap" = {
           matchConfig.Name = "vm-*";
           networkConfig.Bridge = "microvm";
+          bridgeConfig.Isolated = true;
         };
       };
     };
 
-    # NAT so VMs can reach the internet (package downloads, NTP, etc.)
-    # VM traffic goes: VM -> microvm bridge -> clark uplink -> LAN/internet
-    networking.nat = {
+    # Optional NAT for outbound VM traffic (disabled by default so VMs cannot reach LAN or internet)
+    networking.nat = lib.mkIf cfg.enableNat {
       enable = true;
       internalInterfaces = [ "microvm" ];
-       inherit (cfg) externalInterface;
+      inherit (cfg) externalInterface;
     };
   };
 }

@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 
 {
   imports = [
@@ -52,5 +52,8 @@
     host = "0.0.0.0";
   };
 
-  networking.firewall.allowedTCPPorts = [ 8224 ];
+  # Only allow Caddy on the host gateway (clark) to reach Trilium
+  networking.firewall.extraInputRules = ''
+    ip saddr ${config.microvm-base.gateway} tcp dport 8224 accept
+  '';
 }

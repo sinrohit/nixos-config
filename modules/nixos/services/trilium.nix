@@ -10,7 +10,7 @@ let
 in
 {
   options.homelab.trilium-server = {
-    enable = lib.mkEnableOption "trilium-server password manager";
+    enable = lib.mkEnableOption "trilium-server notes application";
 
     port = lib.mkOption {
       type = lib.types.port;
