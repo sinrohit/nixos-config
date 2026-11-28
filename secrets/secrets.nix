@@ -7,12 +7,13 @@ let
   clark = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMY+NmD4GBq9Haqa1iBiofEWvsmQh7KgHCP60y6TFLZq";
   pi = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILm4Jfv+D2mUwyEYZ+DBeEBnFFeKxMNoG4ZpvV9VXorQ";
   zion = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOZWNuSlFSzLHVOB59SxltjNDNLYuwKqA4iiKAf4Lo8n";
-  firefly = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILIC6trUFI9NF17ZarZdXBU4feyaVgTgJvd9YZUj69fr";
+  ingress-vm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICRcnqkhb16OnGjPe+Pm5QL91dP5dLWJdX9KQGl51Qyv";
+
   systems = [
     clark
     pi
     zion
-    firefly
+    ingress-vm
   ];
 in
 {
@@ -33,7 +34,4 @@ in
   "ente-encryption.age".publicKeys = users ++ systems;
   "ente-hash.age".publicKeys = users ++ systems;
   "ente-jwt.age".publicKeys = users ++ systems;
-  "nixbot-webhooks-secret.age".publicKeys = users ++ systems;
-  "nixbot-sinrohit.private-key.age".publicKeys = users ++ systems;
-  "nixbot-sinrohit.oauth-key.age".publicKeys = users ++ systems;
 }
