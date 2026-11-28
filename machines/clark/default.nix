@@ -163,25 +163,21 @@
       flake = inputs.self;
       autostart = true;
       restartIfChanged = true;
-      updateFlake = "github:sinrohit/nixos-config";
     };
     trilium-vm = {
       flake = inputs.self;
       autostart = true;
       restartIfChanged = true;
-      updateFlake = "github:sinrohit/nixos-config";
     };
     ingress-vm = {
       flake = inputs.self;
       autostart = true;
       restartIfChanged = true;
-      updateFlake = "github:sinrohit/nixos-config";
     };
     pocketbase-vm = {
       flake = inputs.self;
       autostart = true;
       restartIfChanged = true;
-      updateFlake = "github:sinrohit/nixos-config";
     };
   };
 
