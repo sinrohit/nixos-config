@@ -106,8 +106,7 @@ in
             EmitRouter          = true;
             EmitDNS             = true;
             DNS                 = lib.elemAt (lib.splitString "/" cfg.lan.address) 0;
-            EmitNTP             = true;
-            NTP                 = lib.elemAt (lib.splitString "/" cfg.lan.address) 0;
+            EmitNTP             = false;
             PoolOffset          = cfg.lan.dhcpPoolOffset;
             PoolSize            = cfg.lan.dhcpPoolSize;
             ServerAddress       = cfg.lan.address;
