@@ -25,6 +25,7 @@
 
     # Enable ZFS support
     supportedFilesystems = [ "zfs" ];
+    zfs.forceImportRoot = false;
 
     # Use the systemd-boot EFI boot loader.
     loader = {
