@@ -25,6 +25,7 @@
     };
     # Enable ZFS support
     supportedFilesystems = [ "zfs" ];
+    zfs.forceImportRoot = false;
 
     # Setup qemu so we can run aarch64 binaries
     binfmt.emulatedSystems = [ "aarch64-linux" ];
@@ -37,7 +38,14 @@
       enable = true;
       interval = "weekly";
     };
+    autoSnapshot.enable = true;
     trim.enable = true; # weekly TRIM for SSDs
+  };
+
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
   };
 
   networking = {
@@ -109,7 +117,7 @@
     restic = {
       enable = true;
       immich.remote.enable = true;
-      immich.local.enable = true;
+      immich.local.enable = false;
     };
 
     caddy = {
