@@ -59,14 +59,9 @@
     upstream = "http://10.20.0.14:${toString config.homelab.pocketbase.port}";
   };
 
+  # Tunnel routes are managed remotely in the Cloudflare Zero Trust Dashboard -> http://127.0.0.1:8091
   homelab.cloudflare-tunnel = {
     enable = true;
     tunnelName = "clark";
-    ingress = [
-      {
-        hostname = "pb.sinrohit.com";
-        service = "http://127.0.0.1:${toString config.homelab.pocketbase.publicProxy.listenPort}";
-      }
-    ];
   };
 }
