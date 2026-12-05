@@ -6,7 +6,7 @@
     # Better `cat`
     bat.enable = true;
 
-    gpg.enable = !pkgs.stdenv.isDarwin;
+    gpg.enable = !pkgs.stdenv.hostPlatform.isDarwin;
 
     lazygit.enable = true;
 

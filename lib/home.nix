@@ -19,18 +19,23 @@ let
           {
             # Sensible default for `home.homeDirectory`
             home.homeDirectory = lib.mkDefault "/${
-              if pkgs.stdenv.isDarwin then "Users" else "home"
+              if pkgs.stdenv.hostPlatform.isDarwin then "Users" else "home"
             }/${config.home.username}";
 
             # For macOS, $PATH must contain these.
-            home.sessionPath = lib.mkIf pkgs.stdenv.isDarwin [
+            home.sessionPath = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin [
               "/etc/profiles/per-user/$USER/bin" # To access home-manager binaries
               "/nix/var/nix/profiles/system/sw/bin" # To access nix-darwin binaries
               "/usr/local/bin" # Some macOS GUI programs install here
             ];
           }
         ]
-        ++ (if pkgs.stdenv.isDarwin then [ ../modules/home/darwin.nix ] else [ ../modules/home/linux.nix ]);
+        ++ (
+          if pkgs.stdenv.hostPlatform.isDarwin then
+            [ ../modules/home/darwin.nix ]
+          else
+            [ ../modules/home/linux.nix ]
+        );
       };
     };
 

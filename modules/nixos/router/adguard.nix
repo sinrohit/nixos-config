@@ -86,8 +86,8 @@ in
     services.adguardhome = {
       enable = true;
       mutableSettings = false;
-      inherit (cfg) host port;
       settings = {
+        http.address = "${cfg.host}:${toString cfg.port}";
         dns = {
           bind_hosts = cfg.bindHosts;
           inherit (cfg) ratelimit;

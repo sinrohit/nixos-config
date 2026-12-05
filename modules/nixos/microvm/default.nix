@@ -116,10 +116,10 @@ in
         };
       };
 
-      journald.extraConfig = ''
-        SystemMaxUse=200M
-        MaxRetentionSec=7day
-      '';
+      journald.settings.Journal = {
+        SystemMaxUse = "200M";
+        MaxRetentionSec = "7day";
+      };
     };
 
     nix = {

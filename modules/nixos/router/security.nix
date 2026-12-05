@@ -56,10 +56,10 @@ in
         };
       };
 
-      journald.extraConfig = ''
-        SystemMaxUse=500M
-        MaxRetentionSec=7day
-      '';
+      journald.settings.Journal = {
+        SystemMaxUse = "500M";
+        MaxRetentionSec = "7day";
+      };
 
       timesyncd.enable = true;
     };
@@ -67,7 +67,6 @@ in
     security = {
       protectKernelImage = true;
       allowUserNamespaces = true;
-      unprivilegedUsernsClone = false;
       audit.enable = true;
       auditd.enable = true;
     };
