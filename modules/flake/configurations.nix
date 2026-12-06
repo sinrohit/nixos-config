@@ -2,6 +2,7 @@
 {
   flake = {
     nixosConfigurations = {
+      atlas = self.mkSystem.nixOS "atlas" { };
       clark = self.mkSystem.nixOS "clark" { };
       ema = self.mkSystem.nixOS "ema" { withHomeManager = true; };
       enigma = self.mkSystem.nixOS "enigma" { withHomeManager = true; };

@@ -20,6 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         attrs:
+        - attr: nixosConfigurations.atlas.config.system.build.toplevel
+          hostPlatform: x86_64-linux
+          name: atlas
         - attr: nixosConfigurations.clark.config.system.build.toplevel
           hostPlatform: x86_64-linux
           name: clark

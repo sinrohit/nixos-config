@@ -14,6 +14,8 @@
 
     x86_64-linux = {
 
+      atlas = self.nixosConfigurations.atlas.config.system.build.toplevel;
+
       clark = self.nixosConfigurations.clark.config.system.build.toplevel;
 
       #riscv = self.nixosConfigurations.riscv.config.system.build.toplevel;
