@@ -66,6 +66,8 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    neovim.url = "github:sinrohit/nvim";
+
   };
 
   outputs =

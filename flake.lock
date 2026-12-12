@@ -254,6 +254,58 @@
         "type": "github"
       }
     },
+    "mnw": {
+      "locked": {
+        "lastModified": 1790357809,
+        "narHash": "sha256-6IWPAMEotKY/nQvs1kU6qwMwCXTeW5HlOhw2RwFHFdI=",
+        "owner": "Gerg-L",
+        "repo": "mnw",
+        "rev": "a582dbedf7c8ec7effa6939ac5bdd23b27267d1b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Gerg-L",
+        "repo": "mnw",
+        "type": "github"
+      }
+    },
+    "neovim": {
+      "inputs": {
+        "mnw": "mnw",
+        "nivvie-nvim": "nivvie-nvim",
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1797084469,
+        "narHash": "sha256-xBqwZKZkXG0OhMbxKFoglr74zbAFyABcNIHNfLsGxeQ=",
+        "owner": "sinrohit",
+        "repo": "nvim",
+        "rev": "33ce4725c1841251583128774dbfc0eb205302d7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sinrohit",
+        "repo": "nvim",
+        "type": "github"
+      }
+    },
+    "nivvie-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1761471913,
+        "narHash": "sha256-HQK0uXFjRVBdCzh3dHPxcu+kUAG00+fW2J6pe1qAwZM=",
+        "owner": "comfysage",
+        "repo": "nivvie.nvim",
+        "rev": "5ca4fe448f1281ddcf4fb131b159772dcb1a18d3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "comfysage",
+        "repo": "nivvie.nvim",
+        "rev": "5ca4fe448f1281ddcf4fb131b159772dcb1a18d3",
+        "type": "github"
+      }
+    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -277,7 +329,7 @@
     },
     "nixos-hardware": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs_2"
       },
       "locked": {
         "lastModified": 1796906369,
@@ -295,15 +347,18 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.xz"
+        "lastModified": 1797082482,
+        "narHash": "sha256-JP+2fUUL+2ctsiWXP0rXpFDlWNyv88C41rikpsfAVl0=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "66553f8044afbd873fb8ad677d408270cae1d889",
+        "type": "github"
       },
       "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
+        "owner": "NixOS",
+        "ref": "master",
+        "repo": "nixpkgs",
+        "type": "github"
       }
     },
     "nixpkgs-unstable": {
@@ -323,6 +378,19 @@
       }
     },
     "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1137158.f13cc2263db2/nixexprs.tar.xz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
+      }
+    },
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1797017673,
         "narHash": "sha256-iymC29jMV29VhmTBraYRszDg0RDEN/sXHIOt4IYfLHE=",
@@ -365,9 +433,10 @@
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "microvm": "microvm",
+        "neovim": "neovim",
         "nix-darwin": "nix-darwin",
         "nixos-hardware": "nixos-hardware",
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "rex": "rex",
         "st": "st"

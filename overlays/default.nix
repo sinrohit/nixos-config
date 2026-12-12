@@ -19,9 +19,9 @@ in
     nixfmt
     rust-analyzer
     forgejo-runner
-    neovim
     immich
     trilium-server
     ;
   st = inputs.st.packages.${system}.st-snazzy;
+  neovim = inputs.neovim.packages.${system}.default;
 }
