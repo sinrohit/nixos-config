@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   inputs,
@@ -7,7 +8,9 @@
 {
 
   imports = [
+    inputs.agenix.nixosModules.default
     (inputs.import-tree ../../modules/nixos/router)
+    ../../modules/nixos/services/beszel.nix
   ];
 
   boot = {
@@ -110,6 +113,15 @@
   };
 
   ## -- Router Configs Ends -- ##
+
+  age.secrets.beszel-agent.file = ../../secrets/beszel-agent.age;
+
+  homelab.beszel.agent = {
+    enable = true;
+    # Binds :45876; router nftables allows tailscale0 only and drops lan0 & wan0
+    listen = "";
+    environmentFile = config.age.secrets.beszel-agent.path;
+  };
 
   system.stateVersion = "23.11";
 }
