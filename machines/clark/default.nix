@@ -103,6 +103,9 @@
       owner = "caddy";
       group = "caddy";
     };
+
+    ntfy.file = ../../secrets/ntfy.age;
+    beszel-agent.file = ../../secrets/beszel-agent.age;
   };
 
   ## -- Homelab Services -- ##
@@ -120,6 +123,111 @@
       immich.local.enable = false;
     };
 
+    gatus = {
+      enable = true;
+      environmentFile = config.age.secrets.ntfy.path;
+      enablePublicSiteChecks = true;
+      endpoints = [
+        {
+          name = "Immich";
+          group = "Services";
+          url = "https://immich.sinrohit.com/api/server/ping";
+          interval = "1m";
+          conditions = [
+            "[STATUS] == 200"
+            "[CERTIFICATE_EXPIRATION] > 168h"
+          ];
+        }
+        {
+          name = "Vaultwarden";
+          group = "Services";
+          url = "https://vault.sinrohit.com/alive";
+          interval = "1m";
+          conditions = [
+            "[STATUS] == 200"
+            "[CERTIFICATE_EXPIRATION] > 168h"
+          ];
+        }
+        {
+          name = "Trilium";
+          group = "Services";
+          url = "https://notes.sinrohit.com/api/health-check";
+          interval = "1m";
+          conditions = [
+            "[STATUS] == 200"
+            "[CERTIFICATE_EXPIRATION] > 168h"
+          ];
+        }
+        {
+          name = "PocketBase";
+          group = "Services";
+          url = "http://10.20.0.14:${toString config.homelab.pocketbase.port}/api/health";
+          interval = "1m";
+          conditions = [ "[STATUS] == 200" ];
+        }
+        {
+          name = "Pi Router (ICMP)";
+          group = "Infrastructure";
+          url = "icmp://10.0.0.1";
+          interval = "1m";
+          conditions = [ "[CONNECTED] == true" ];
+        }
+        {
+          name = "Pi DNS (AdGuard + Unbound)";
+          group = "Infrastructure";
+          url = "10.0.0.1";
+          interval = "1m";
+          dns = {
+            query-name = "nixos.org";
+            query-type = "A";
+          };
+          conditions = [ "[DNS_RCODE] == NOERROR" ];
+        }
+        {
+          name = "Pi AdGuard UI";
+          group = "Infrastructure";
+          url = "http://pi:3000";
+          interval = "2m";
+          conditions = [ "[STATUS] == 200" ];
+        }
+        {
+          name = "Atlas (SSH)";
+          group = "Infrastructure";
+          url = "tcp://atlas:22";
+          interval = "2m";
+          conditions = [ "[CONNECTED] == true" ];
+        }
+      ];
+    };
+
+    beszel = {
+      hub.enable = true;
+      agent = {
+        enable = true;
+        listen = "127.0.0.1";
+        environmentFile = config.age.secrets.beszel-agent.path;
+        smartmon = true;
+        extraFilesystems = [ "/media" ];
+      };
+    };
+
+    ntfy-alerts = {
+      enable = true;
+      envFile = config.age.secrets.ntfy.path;
+      watchZfs = true;
+      watchSmartd = true;
+      watchedUnits = [
+        "restic-backups-immich"
+        "zfs-scrub"
+        "caddy"
+        "immich-server"
+        "microvm@vaultwarden-vm"
+        "microvm@trilium-vm"
+        "microvm@ingress-vm"
+        "microvm@pocketbase-vm"
+      ];
+    };
+
     caddy = {
       enable = true;
       cloudflareTokenFile = config.age.secrets.acme-cloudflare-sinrohit.path;
@@ -133,9 +241,14 @@
         "notes.sinrohit.com".extraConfig = ''
           reverse_proxy http://10.10.0.12:${toString config.homelab.trilium-server.port}
         '';
-        # Tailscale-only access to PocketBase Admin UI (/_/)
         "pb-admin.sinrohit.com".extraConfig = ''
           reverse_proxy http://10.20.0.14:${toString config.homelab.pocketbase.port}
+        '';
+        "status.sinrohit.com".extraConfig = ''
+          reverse_proxy http://127.0.0.1:${toString config.homelab.gatus.port}
+        '';
+        "metrics.sinrohit.com".extraConfig = ''
+          reverse_proxy http://127.0.0.1:${toString config.homelab.beszel.hub.port}
         '';
       };
     };
