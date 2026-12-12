@@ -34,4 +34,6 @@ in
   "ente-encryption.age".publicKeys = users ++ systems;
   "ente-hash.age".publicKeys = users ++ systems;
   "ente-jwt.age".publicKeys = users ++ systems;
+  "ntfy.age".publicKeys = users ++ systems;
+  "beszel-agent.age".publicKeys = users ++ systems;
 }
