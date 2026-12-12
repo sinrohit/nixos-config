@@ -141,13 +141,7 @@
     };
 
     # Enable the OpenSSH daemon.
-    openssh = {
-      enable = true;
-      settings = {
-        PasswordAuthentication = false;
-        PermitRootLogin = "no";
-      };
-    };
+    openssh.enable = true;
   };
 
   system.stateVersion = "20.09";

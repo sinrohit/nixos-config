@@ -63,25 +63,13 @@
   };
 
   services = {
-    openssh = {
-      enable = true;
-      settings = {
-        PasswordAuthentication = false;
-        KbdInteractiveAuthentication = false;
-        PermitRootLogin = "no";
-      };
-    };
+    openssh.enable = true;
 
     tailscale = {
       enable = true;
       useRoutingFeatures = "server";
       extraSetFlags = [ "--advertise-exit-node" ];
     };
-  };
-
-  # Allow unfree packages
-  nixpkgs.config = {
-    allowUnfree = true;
   };
 
   nix.gc.automatic = true;

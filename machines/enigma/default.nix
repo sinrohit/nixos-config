@@ -115,13 +115,7 @@
       desktopManager.gnome.enable = true;
     };
 
-    openssh = {
-      enable = true;
-      settings = {
-        PasswordAuthentication = false;
-        PermitRootLogin = "no";
-      };
-    };
+    openssh.enable = true;
   };
 
   system.stateVersion = "25.11";

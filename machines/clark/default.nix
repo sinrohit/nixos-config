@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   pkgs,
   config,
   ...
@@ -71,11 +72,6 @@
     openssh = {
       enable = true;
       openFirewall = false;
-      settings = {
-        PasswordAuthentication = false;
-        KbdInteractiveAuthentication = false;
-        PermitRootLogin = "no";
-      };
     };
 
     tailscale.enable = true;
@@ -110,18 +106,8 @@
 
   ## -- Homelab Services -- ##
   homelab = {
-    acme.enable = false;
-    ente.enable = false;
-    vaultwarden.enable = false;
     immich.enable = true;
-    forgejo.enable = false;
-    forgejo-runners.enable = false;
-    nginx.enable = false;
-    restic = {
-      enable = true;
-      immich.remote.enable = true;
-      immich.local.enable = false;
-    };
+    restic.enable = true;
 
     gatus = {
       enable = true;
@@ -271,28 +257,16 @@
     };
   };
 
-  microvm.vms = {
-    vaultwarden-vm = {
-      flake = inputs.self;
-      autostart = true;
-      restartIfChanged = true;
-    };
-    trilium-vm = {
-      flake = inputs.self;
-      autostart = true;
-      restartIfChanged = true;
-    };
-    ingress-vm = {
-      flake = inputs.self;
-      autostart = true;
-      restartIfChanged = true;
-    };
-    pocketbase-vm = {
-      flake = inputs.self;
-      autostart = true;
-      restartIfChanged = true;
-    };
-  };
+  microvm.vms = lib.genAttrs [
+    "vaultwarden-vm"
+    "trilium-vm"
+    "ingress-vm"
+    "pocketbase-vm"
+  ] (_: {
+    flake = inputs.self;
+    autostart = true;
+    restartIfChanged = true;
+  });
 
   system.stateVersion = "25.11";
 }
