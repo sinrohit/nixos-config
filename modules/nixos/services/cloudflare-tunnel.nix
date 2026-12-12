@@ -6,47 +6,15 @@
 
 let
   cfg = config.homelab.cloudflare-tunnel;
-
-  # Each ingress rule: a public hostname -> a local service URL
-  ingressRuleType = lib.types.submodule {
-    options = {
-      hostname = lib.mkOption {
-        type = lib.types.str;
-        example = "vault.sinrohit.com";
-        description = "Public hostname to expose via the tunnel";
-      };
-      service = lib.mkOption {
-        type = lib.types.str;
-        example = "http://localhost:8222";
-        description = "Local service URL to route traffic to";
-      };
-    };
-  };
 in
 {
   options.homelab.cloudflare-tunnel = {
-    enable = lib.mkEnableOption "cloudflared tunnel";
+    enable = lib.mkEnableOption "cloudflared tunnel (routes managed in Cloudflare Zero Trust Dashboard)";
 
     tunnelName = lib.mkOption {
       type = lib.types.str;
-      description = "Name of the Cloudflare tunnel (must match the credentials file)";
+      description = "Name of the Cloudflare tunnel matching the credentials file";
       example = "clark";
-    };
-
-    ingress = lib.mkOption {
-      type = lib.types.listOf ingressRuleType;
-      default = [ ];
-      description = "List of ingress rules mapping public hostnames to local services";
-      example = [
-        {
-          hostname = "vault.sinrohit.com";
-          service = "http://localhost:8222";
-        }
-        {
-          hostname = "git.sinrohit.com";
-          service = "http://localhost:3000";
-        }
-      ];
     };
   };
 
@@ -57,14 +25,6 @@ in
       enable = true;
       tunnels.${cfg.tunnelName} = {
         default = "http_status:404";
-        ingress = lib.listToAttrs (
-          map (r: {
-            name = r.hostname;
-            value = {
-              inherit (r) service;
-            };
-          }) cfg.ingress
-        );
         credentialsFile = config.age.secrets.cloudflare-tunnel.path;
       };
     };

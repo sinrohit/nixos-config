@@ -8,14 +8,6 @@
 let
   cfg = config.homelab.pocketbase;
   proxyCfg = cfg.publicProxy;
-
-  siteDir = dir: override:
-    if override != null then
-      override
-    else if cfg.sitePackage != null then
-      "${cfg.sitePackage}/${dir}"
-    else
-      "${cfg.dataDir}/site/${dir}";
 in
 {
   options.homelab.pocketbase = {
@@ -36,31 +28,7 @@ in
     dataDir = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/pocketbase";
-      description = "Persistent directory for PocketBase SQLite database and files";
-    };
-
-    sitePackage = lib.mkOption {
-      type = lib.types.nullOr lib.types.package;
-      default = null;
-      description = "Optional Nix package providing pb_public/, pb_migrations/, and pb_hooks/";
-    };
-
-    publicDir = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Override directory for static public files (--publicDir)";
-    };
-
-    migrationsDir = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Override directory for migrations (--migrationsDir)";
-    };
-
-    hooksDir = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Override directory for JSVM hooks (--hooksDir)";
+      description = "Persistent directory for PocketBase SQLite database and site files";
     };
 
     uid = lib.mkOption {
@@ -80,7 +48,7 @@ in
 
       upstream = lib.mkOption {
         type = lib.types.str;
-        example = "http://10.10.0.14:8090";
+        example = "http://10.20.0.14:8090";
         description = "Upstream PocketBase URL";
       };
 
@@ -109,17 +77,14 @@ in
 
       users.groups.pocketbase.gid = cfg.uid;
 
-      systemd.tmpfiles.rules =
-        [
-          "d ${cfg.dataDir} 0750 root pocketbase -"
-          "d ${cfg.dataDir}/pb_data 0750 pocketbase pocketbase -"
-        ]
-        ++ lib.optionals (cfg.sitePackage == null && cfg.publicDir == null) [
-          "d ${cfg.dataDir}/site 0750 root pocketbase -"
-          "d ${cfg.dataDir}/site/pb_public 0750 root pocketbase -"
-          "d ${cfg.dataDir}/site/pb_migrations 0750 root pocketbase -"
-          "d ${cfg.dataDir}/site/pb_hooks 0750 root pocketbase -"
-        ];
+      systemd.tmpfiles.rules = [
+        "d ${cfg.dataDir} 0750 root pocketbase -"
+        "d ${cfg.dataDir}/pb_data 0750 pocketbase pocketbase -"
+        "d ${cfg.dataDir}/site 0750 root pocketbase -"
+        "d ${cfg.dataDir}/site/pb_public 0750 root pocketbase -"
+        "d ${cfg.dataDir}/site/pb_migrations 0750 root pocketbase -"
+        "d ${cfg.dataDir}/site/pb_hooks 0750 root pocketbase -"
+      ];
 
       systemd.services.pocketbase = {
         description = "PocketBase server";
@@ -137,9 +102,9 @@ in
             "${pkgs.pocketbase}/bin/pocketbase serve"
             "--http=${cfg.host}:${toString cfg.port}"
             "--dir=${cfg.dataDir}/pb_data"
-            "--publicDir=${siteDir "pb_public" cfg.publicDir}"
-            "--migrationsDir=${siteDir "pb_migrations" cfg.migrationsDir}"
-            "--hooksDir=${siteDir "pb_hooks" cfg.hooksDir}"
+            "--publicDir=${cfg.dataDir}/site/pb_public"
+            "--migrationsDir=${cfg.dataDir}/site/pb_migrations"
+            "--hooksDir=${cfg.dataDir}/site/pb_hooks"
           ];
 
           Restart = "on-failure";

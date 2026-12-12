@@ -3,7 +3,9 @@
 let
   cfg = config.homelab.microvm-host;
   dmzCfg = cfg.dmz;
+  hasDmzEgress = dmzCfg.enable && dmzCfg.egressIps != [ ];
   egressSet = lib.concatStringsSep ", " dmzCfg.egressIps;
+  privateCidrs = "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16";
 in
 {
   options.homelab.microvm-host = {
@@ -18,13 +20,7 @@ in
     externalInterface = lib.mkOption {
       type = lib.types.str;
       default = "eno1";
-      description = "Uplink interface for NAT traffic (used when enableNat or dmz.egressIps is set)";
-    };
-
-    enableNat = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to NAT all traffic from the private microvm bridge (disabled by default for isolation)";
+      description = "Uplink interface for DMZ egress NAT";
     };
 
     dmz = {
@@ -99,15 +95,11 @@ in
       };
     };
 
-    # Strict per-VM internet egress for DMZ ingress VM(s):
-    # - Default-drop forward chain prevents DMZ -> private bridge and DMZ -> LAN/Tailscale
-    # - Only allowlisted egressIps may reach DNS (53) and public Cloudflare Tunnel ports (443, 7844)
-    boot.kernel.sysctl = lib.mkIf (dmzCfg.enable && dmzCfg.egressIps != [ ]) {
+    boot.kernel.sysctl = lib.mkIf hasDmzEgress {
       "net.ipv4.ip_forward" = 1;
     };
 
     networking = {
-      # Prevent NetworkManager from interfering with systemd-networkd bridge/TAP interfaces
       networkmanager.unmanaged = [
         "interface-name:microvm"
         "interface-name:vm-*"
@@ -117,27 +109,20 @@ in
         "interface-name:dmz-*"
       ];
 
-      # Optional blanket NAT for private bridge (disabled by default)
-      nat = lib.mkIf cfg.enableNat {
-        enable = true;
-        internalInterfaces = [ "microvm" ];
-        inherit (cfg) externalInterface;
-      };
-
-      firewall = lib.mkIf (dmzCfg.enable && dmzCfg.egressIps != [ ]) {
+      firewall = lib.mkIf hasDmzEgress {
         filterForward = true;
         extraForwardRules = ''
           # Allow DMZ ingress VM(s) to resolve DNS via router
           iifname "microvm-dmz" oifname "${cfg.externalInterface}" ip saddr { ${egressSet} } ip daddr ${dmzCfg.dnsServer} udp dport 53 accept
           iifname "microvm-dmz" oifname "${cfg.externalInterface}" ip saddr { ${egressSet} } ip daddr ${dmzCfg.dnsServer} tcp dport 53 accept
 
-          # Allow DMZ ingress VM(s) outbound to Cloudflare Tunnel ports on public internet only (block all private/CGNAT ranges)
-          iifname "microvm-dmz" oifname "${cfg.externalInterface}" ip saddr { ${egressSet} } ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16 } udp dport 7844 accept
-          iifname "microvm-dmz" oifname "${cfg.externalInterface}" ip saddr { ${egressSet} } ip daddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16 } tcp dport { 443, 7844 } accept
+          # Allow DMZ ingress VM(s) outbound to Cloudflare Tunnel ports on public internet only
+          iifname "microvm-dmz" oifname "${cfg.externalInterface}" ip saddr { ${egressSet} } ip daddr != { ${privateCidrs} } udp dport 7844 accept
+          iifname "microvm-dmz" oifname "${cfg.externalInterface}" ip saddr { ${egressSet} } ip daddr != { ${privateCidrs} } tcp dport { 443, 7844 } accept
         '';
       };
 
-      nftables.tables.microvm-dmz-nat = lib.mkIf (dmzCfg.enable && dmzCfg.egressIps != [ ]) {
+      nftables.tables.microvm-dmz-nat = lib.mkIf hasDmzEgress {
         family = "ip";
         content = ''
           chain postrouting {

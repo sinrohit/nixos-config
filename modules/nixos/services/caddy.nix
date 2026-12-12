@@ -18,12 +18,6 @@ in
       description = "Email for ACME registration";
     };
 
-    domain = lib.mkOption {
-      type = lib.types.str;
-      default = "sinrohit.com";
-      description = "Root domain";
-    };
-
     cloudflareTokenFile = lib.mkOption {
       type = lib.types.str;
       description = "Path to file containing CLOUDFLARE_DNS_API_TOKEN=...";
@@ -62,11 +56,8 @@ in
         hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
       };
 
-      # Global options block — sets ACME defaults for all vhosts
       globalConfig = ''
         email ${cfg.email}
-
-        acme_dns cloudflare {env.CLOUDFLARE_DNS_API_TOKEN}
       '';
 
       environmentFile = cfg.cloudflareTokenFile;

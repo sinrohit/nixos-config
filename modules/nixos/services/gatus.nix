@@ -7,15 +7,7 @@
 let
   cfg = config.homelab.gatus;
 
-  # Attach ntfy alerting to every endpoint automatically when an environmentFile is provided
-  withAlerts =
-    ep:
-    if cfg.environmentFile != null && !(ep ? alerts) then
-      ep // { alerts = [ { type = "ntfy"; } ]; }
-    else
-      ep;
-
-  publicEndpoints = lib.optionals (cfg.environmentFile != null && cfg.enablePublicSiteChecks) [
+  publicEndpoints = lib.optionals cfg.enablePublicSiteChecks [
     {
       name = "Public Site";
       group = "Public";
@@ -52,15 +44,14 @@ in
     };
 
     environmentFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      description = "Optional environment file with NTFY_URL, NTFY_TOPIC, and optional PUBLIC_SITE_URL";
+      type = lib.types.path;
+      description = "Environment file with NTFY_URL, NTFY_TOPIC, and optional PUBLIC_SITE_URL";
     };
 
     enablePublicSiteChecks = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Monitor PUBLIC_SITE_URL and verify /_/ stays blocked (requires PUBLIC_SITE_URL in environmentFile)";
+      description = "Monitor PUBLIC_SITE_URL and verify /_/ stays blocked";
     };
 
     endpoints = lib.mkOption {
@@ -86,9 +77,6 @@ in
           path = "/var/lib/gatus/data.db";
         };
 
-        endpoints = map withAlerts (cfg.endpoints ++ publicEndpoints);
-      }
-      // lib.optionalAttrs (cfg.environmentFile != null) {
         alerting.ntfy = {
           url = "\${NTFY_URL}";
           topic = "\${NTFY_TOPIC}";
@@ -100,6 +88,10 @@ in
             send-on-resolved = true;
           };
         };
+
+        endpoints = map (ep: { alerts = [ { type = "ntfy"; } ]; } // ep) (
+          cfg.endpoints ++ publicEndpoints
+        );
       };
     };
   };
