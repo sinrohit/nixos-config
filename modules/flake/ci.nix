@@ -6,25 +6,20 @@
   ...
 }:
 let
-  # Platform mappings: Nix system -> GitHub runner
-  platforms = {
-    aarch64-linux.label = ''["self-hosted", "linux"]'';
-    aarch64-darwin.label = ''["self-hosted", "macOS", "ARM64"]'';
-    x86_64-linux.label = ''["self-hosted", "linux", "x64"]'';
-  };
+  supportedPlatforms = [
+    "aarch64-linux"
+    "aarch64-darwin"
+    "x86_64-linux"
+  ];
 
-  # Build matrix entry from configuration (autodiscovery)
-  # Returns data in the exact shape needed for GitHub Acuctions matrix
   mkHostInfo =
     kind: name: cfg:
     let
       platform = cfg.pkgs.stdenv.hostPlatform.system;
-      platformInfo = platforms.${platform} or null;
     in
-    lib.optionalAttrs (platformInfo != null) {
+    lib.optionalAttrs (lib.elem platform supportedPlatforms) {
       inherit name;
       hostPlatform = platform;
-      #runsOn = platformInfo.label;
       attr =
         if kind == "nixos" then
           "nixosConfigurations.${name}.config.system.build.toplevel"
@@ -41,7 +36,6 @@ let
     "pocketbase-vm"
   ];
 
-  # Autodiscover all hosts and filter out unsupported platforms
   nixosHosts = lib.filter (h: h != { } && !(lib.elem h.name excludedHosts)) (
     lib.mapAttrsToList (mkHostInfo "nixos") (self.nixosConfigurations or { })
   );
@@ -50,54 +44,15 @@ let
     lib.mapAttrsToList (mkHostInfo "darwin") (self.darwinConfigurations or { })
   );
 
-  # Actions references - all versions consolidated here for Renovate
   actions = {
-    cache = "actions/cache@8b402f58fbc84540c8b491a91e594a4576fec3d7"; # v5.0.2
     checkout = "actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8"; # v6.0.1
     update-flake-inputs = "mic92/update-flake-inputs@1e056167bd2101e587bd39deb2f64909b4759652"; # main
-    nix-installer = "https://git.sinrohit.com/sinrohit/install-nix-action@v24";
   };
 
-  # Reusable step definitions
-  steps = {
-    checkout = {
-      uses = actions.checkout;
-      "with".persist-credentials = false;
-    };
-
-    nixCache = {
-      uses = actions.cache;
-      "with" = {
-        path = "~/.cache/nix";
-        key = "nix-eval-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles('flake.lock') }}";
-        restore-keys = "nix-eval-\${{ runner.os }}-\${{ runner.arch }}-";
-      };
-    };
-
-    # Helper to create nixci-build step for a given attribute expression
-    nixci = flakeAttr: {
-      name = "Run Nix CI 🔧";
-      run = "nix eval ${flakeRef}#${flakeAttr}";
-    };
+  checkoutStep = {
+    uses = actions.checkout;
+    "with".persist-credentials = false;
   };
-
-  # Common setup steps for build jobs
-  setupSteps = [
-    steps.checkout
-  ];
-
-  # Platforms to run flake check/show on (derived from all hosts)
-  # checkPlatforms =
-  #   let
-  #     allHosts = nixosHosts ++ darwinHosts;
-  #     hostPlatforms = lib.unique (map (h: h.hostPlatform) allHosts);
-  #   in
-  #   map (p: {
-  #     platform = p;
-  #     inherit (platforms.${p}) label;
-  #   }) hostPlatforms;
-
-  flakeRef = "git+file:.";
 in
 {
   imports = [ inputs.actions-nix.flakeModules.default ];
@@ -115,9 +70,7 @@ in
         name = "ci";
 
         on = {
-          push.branches = [
-            "main"
-          ];
+          push.branches = [ "main" ];
           pull_request = { };
           workflow_dispatch = { };
         };
@@ -127,20 +80,22 @@ in
           cancel-in-progress = "\${{ github.event_name == 'pull_request' }}";
         };
 
-        # Minimal permissions for security - this workflow only needs to read code
         permissions = { };
 
-        jobs = {
-          # Evaluate hosts
-          eval = {
-            name = "\${{ matrix.attrs.name }} (\${{ matrix.attrs.hostPlatform }})";
-            strategy = {
-              fail-fast = false;
-              matrix.attrs = nixosHosts ++ darwinHosts;
-            };
-            runs-on = "nixos-latest";
-            steps = setupSteps ++ [ (steps.nixci "\${{ matrix.attrs.attr }}") ];
+        jobs.eval = {
+          name = "\${{ matrix.attrs.name }} (\${{ matrix.attrs.hostPlatform }})";
+          strategy = {
+            fail-fast = false;
+            matrix.attrs = nixosHosts ++ darwinHosts;
           };
+          runs-on = "nixos-latest";
+          steps = [
+            checkoutStep
+            {
+              name = "Run Nix CI 🔧";
+              run = "nix eval git+file:.#\${{ matrix.attrs.attr }}";
+            }
+          ];
         };
       };
 
@@ -148,9 +103,7 @@ in
         name = "update-flake-inputs";
 
         on = {
-          schedule = [
-            { cron = "0 2 * * 1"; }
-          ];
+          schedule = [ { cron = "0 2 * * 1"; } ];
           workflow_dispatch = { };
         };
 
@@ -163,24 +116,13 @@ in
           runs-on = "ubuntu-latest";
 
           steps = [
-            (
-              steps.checkout
-              // {
-                "with" = {
-                  token = "\${{ secrets.PAT }}";
-                };
-              }
-            )
-
+            (checkoutStep // { "with".token = "\${{ secrets.PAT }}"; })
             {
               name = "Update flake inputs";
               uses = actions.update-flake-inputs;
               "with" = {
                 github-token = "\${{ secrets.PAT }}";
-
-                # Explicit: PR only
                 auto-merge = false;
-
                 commit-message = "chore(flake): update inputs";
                 pr-title = "chore(flake): update inputs";
                 pr-labels = "dependencies,nix";
