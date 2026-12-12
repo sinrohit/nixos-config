@@ -18,7 +18,6 @@ in
     nixfmt-tree
     nixfmt
     rust-analyzer
-    forgejo-runner
     immich
     trilium-server
     ;
