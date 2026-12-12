@@ -12,33 +12,19 @@
   microvm-base = {
     ip = "10.20.0.14";
     mac = "a2:46:7d:b3:c9:14";
-    vcpu = 1;
-    mem = 512;
+    tap = "dmz-pocketbase";
+    cid = 14;
     gateway = "10.20.0.1";
   };
 
-  microvm = {
-    vsock.cid = 14;
-    systemSymlink = true;
-    writableStoreOverlay = "/nix/.rw-store";
-    socket = "control.socket";
-    interfaces = [
-      {
-        type = "tap";
-        id = "dmz-pocketbase";
-        mac = "a2:46:7d:b3:c9:14";
-      }
-    ];
-
-    shares = [
-      {
-        proto = "virtiofs";
-        tag = "pocketbase-data";
-        source = "/var/lib/pocketbase";
-        mountPoint = "/var/lib/pocketbase";
-      }
-    ];
-  };
+  microvm.shares = [
+    {
+      proto = "virtiofs";
+      tag = "pocketbase-data";
+      source = "/var/lib/pocketbase";
+      mountPoint = "/var/lib/pocketbase";
+    }
+  ];
 
   homelab.pocketbase = {
     enable = true;

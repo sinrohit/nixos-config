@@ -14,34 +14,21 @@
   microvm-base = {
     ip = "10.20.0.10";
     mac = "a2:46:7d:b3:c9:15";
-    vcpu = 1;
+    tap = "dmz-ingress";
+    cid = 15;
     mem = 384;
     gateway = "10.20.0.1";
   };
 
-  microvm = {
-    vsock.cid = 15;
-    systemSymlink = true;
-    writableStoreOverlay = "/nix/.rw-store";
-    socket = "control.socket";
-    interfaces = [
-      {
-        type = "tap";
-        id = "dmz-ingress";
-        mac = "a2:46:7d:b3:c9:15";
-      }
-    ];
-
-    # Persistent SSH host key so agenix can decrypt secrets across ephemeral VM reboots
-    shares = [
-      {
-        proto = "virtiofs";
-        tag = "ingress-ssh";
-        source = "/var/lib/ingress/ssh";
-        mountPoint = "/persist/ssh";
-      }
-    ];
-  };
+  # Persistent SSH host key so agenix can decrypt secrets across ephemeral VM reboots
+  microvm.shares = [
+    {
+      proto = "virtiofs";
+      tag = "ingress-ssh";
+      source = "/var/lib/ingress/ssh";
+      mountPoint = "/persist/ssh";
+    }
+  ];
 
   fileSystems."/persist/ssh".neededForBoot = true;
 
