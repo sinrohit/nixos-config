@@ -96,7 +96,7 @@ in
           upstream_dns = cfg.upstreamDns;
           enable_dnssec = true;
           cache_size = 8388608; # 8 MB
-          cache_ttl_min = 300;
+          cache_ttl_min = 0;
           cache_ttl_max = 86400;
           blocking_mode = cfg.blockingMode;
           filtering_enabled = true;

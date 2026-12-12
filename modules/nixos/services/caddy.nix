@@ -72,10 +72,17 @@ in
       environmentFile = cfg.cloudflareTokenFile;
 
       virtualHosts = lib.mapAttrs (
-        _: vhost:
+        name: vhost:
         vhost
         // {
           extraConfig = ''
+            ${lib.optionalString (!(lib.hasPrefix "http://" name)) ''
+              tls {
+                dns cloudflare {env.CLOUDFLARE_DNS_API_TOKEN}
+                propagation_delay 15s
+                propagation_timeout -1
+              }
+            ''}
             header {
               Strict-Transport-Security "max-age=31536000; includeSubDomains"
               X-Content-Type-Options "nosniff"
