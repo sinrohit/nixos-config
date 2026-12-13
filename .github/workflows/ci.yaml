@@ -8,30 +8,48 @@ concurrency:
   group: ci-${{ github.head_ref || github.ref_name }}
 jobs:
   eval:
-    name: ${{ matrix.attrs.name }} (${{ matrix.attrs.hostPlatform }})
-    runs-on: nixos-latest
+    name: 'eval: all hosts'
+    runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
       with:
         persist-credentials: false
-    - name: "Run Nix CI \U0001F527"
-      run: nix eval git+file:.#${{ matrix.attrs.attr }}
+    - uses: DeterminateSystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544
+    - uses: DeterminateSystems/magic-nix-cache-action@7a757cab7ee1211f45fdf169aa82f04b7296e697
+    - name: Evaluate all Nix configurations
+      run: |-
+        echo "=== Evaluating nixosConfigurations.atlas.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.atlas.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.clark.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.clark.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.ema.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.ema.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.enigma.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.enigma.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.ingress-vm.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.ingress-vm.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.pi.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.pi.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.pocketbase-vm.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.pocketbase-vm.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.trilium-vm.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.trilium-vm.config.system.build.toplevel.drvPath
+        echo "=== Evaluating nixosConfigurations.vaultwarden-vm.config.system.build.toplevel ===" && nix eval git+file:.#nixosConfigurations.vaultwarden-vm.config.system.build.toplevel.drvPath
+        echo "=== Evaluating darwinConfigurations.zion.config.system.build.toplevel ===" && nix eval git+file:.#darwinConfigurations.zion.config.system.build.toplevel.drvPath
+    timeout-minutes: 60
+  vm-tests:
+    name: 'vm-test: ${{ matrix.test }}'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      with:
+        persist-credentials: false
+    - name: Enable KVM for Nix sandbox
+      run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+    - uses: DeterminateSystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544
+    - uses: DeterminateSystems/magic-nix-cache-action@7a757cab7ee1211f45fdf169aa82f04b7296e697
+    - name: Run NixOS VM test
+      run: nix build --print-build-logs git+file:.#checks.x86_64-linux.${{ matrix.test
+        }}
     strategy:
       fail-fast: false
       matrix:
-        attrs:
-        - attr: nixosConfigurations.atlas.config.system.build.toplevel
-          hostPlatform: x86_64-linux
-          name: atlas
-        - attr: nixosConfigurations.clark.config.system.build.toplevel
-          hostPlatform: x86_64-linux
-          name: clark
-        - attr: nixosConfigurations.pi.config.system.build.toplevel
-          hostPlatform: aarch64-linux
-          name: pi
-        - attr: darwinConfigurations.zion.config.system.build.toplevel
-          hostPlatform: aarch64-darwin
-          name: zion
+        test:
+        - router-test
+        - pocketbase-proxy-test
+        - monitoring-test
     timeout-minutes: 60
 name: ci
 'on':

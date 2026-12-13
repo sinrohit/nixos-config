@@ -6,53 +6,40 @@
   ...
 }:
 let
-  supportedPlatforms = [
-    "aarch64-linux"
-    "aarch64-darwin"
-    "x86_64-linux"
+  hostAttrs =
+    map (name: "nixosConfigurations.${name}.config.system.build.toplevel") (
+      lib.attrNames (self.nixosConfigurations or { })
+    )
+    ++ map (name: "darwinConfigurations.${name}.config.system.build.toplevel") (
+      lib.attrNames (self.darwinConfigurations or { })
+    );
+
+  evalScript = lib.concatMapStringsSep "\n" (
+    attr: ''echo "=== Evaluating ${attr} ===" && nix eval git+file:.#${attr}.drvPath''
+  ) hostAttrs;
+
+  vmTests = [
+    "router-test"
+    "pocketbase-proxy-test"
+    "monitoring-test"
   ];
-
-  mkHostInfo =
-    kind: name: cfg:
-    let
-      platform = cfg.pkgs.stdenv.hostPlatform.system;
-    in
-    lib.optionalAttrs (lib.elem platform supportedPlatforms) {
-      inherit name;
-      hostPlatform = platform;
-      attr =
-        if kind == "nixos" then
-          "nixosConfigurations.${name}.config.system.build.toplevel"
-        else
-          "darwinConfigurations.${name}.config.system.build.toplevel";
-    };
-
-  excludedHosts = [
-    "enigma"
-    "ema"
-    "vaultwarden-vm"
-    "trilium-vm"
-    "ingress-vm"
-    "pocketbase-vm"
-  ];
-
-  nixosHosts = lib.filter (h: h != { } && !(lib.elem h.name excludedHosts)) (
-    lib.mapAttrsToList (mkHostInfo "nixos") (self.nixosConfigurations or { })
-  );
-
-  darwinHosts = lib.filter (h: h != { }) (
-    lib.mapAttrsToList (mkHostInfo "darwin") (self.darwinConfigurations or { })
-  );
 
   actions = {
     checkout = "actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8"; # v6.0.1
-    update-flake-inputs = "mic92/update-flake-inputs@1e056167bd2101e587bd39deb2f64909b4759652"; # main
+    nix-installer = "DeterminateSystems/nix-installer-action@c8249a3f7a40404c74628cf4686960563414c544";
+    magic-nix-cache = "DeterminateSystems/magic-nix-cache-action@7a757cab7ee1211f45fdf169aa82f04b7296e697";
+    create-pull-request = "peter-evans/create-pull-request@b7e12f4cd17744801df77793f3a957539f56fe2c";
   };
 
   checkoutStep = {
     uses = actions.checkout;
     "with".persist-credentials = false;
   };
+
+  setupNixSteps = [
+    { uses = actions.nix-installer; }
+    { uses = actions.magic-nix-cache; }
+  ];
 in
 {
   imports = [ inputs.actions-nix.flakeModules.default ];
@@ -62,7 +49,7 @@ in
 
     defaultValues.jobs = {
       timeout-minutes = 60;
-      runs-on = "nixos-latest";
+      runs-on = "ubuntu-latest";
     };
 
     workflows = {
@@ -82,20 +69,38 @@ in
 
         permissions = { };
 
-        jobs.eval = {
-          name = "\${{ matrix.attrs.name }} (\${{ matrix.attrs.hostPlatform }})";
-          strategy = {
-            fail-fast = false;
-            matrix.attrs = nixosHosts ++ darwinHosts;
+        jobs = {
+          eval = {
+            name = "eval: all hosts";
+            steps = [ checkoutStep ] ++ setupNixSteps ++ [
+              {
+                name = "Evaluate all Nix configurations";
+                run = evalScript;
+              }
+            ];
           };
-          runs-on = "nixos-latest";
-          steps = [
-            checkoutStep
-            {
-              name = "Run Nix CI 🔧";
-              run = "nix eval git+file:.#\${{ matrix.attrs.attr }}";
-            }
-          ];
+
+          vm-tests = {
+            name = "vm-test: \${{ matrix.test }}";
+            strategy = {
+              fail-fast = false;
+              matrix.test = vmTests;
+            };
+            steps = [
+              checkoutStep
+              {
+                name = "Enable KVM for Nix sandbox";
+                run = "if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi";
+              }
+            ]
+            ++ setupNixSteps
+            ++ [
+              {
+                name = "Run NixOS VM test";
+                run = "nix build --print-build-logs git+file:.#checks.x86_64-linux.\${{ matrix.test }}";
+              }
+            ];
+          };
         };
       };
 
@@ -113,19 +118,24 @@ in
         };
 
         jobs.update-inputs = {
-          runs-on = "ubuntu-latest";
-
           steps = [
             (checkoutStep // { "with".token = "\${{ secrets.PAT }}"; })
+            { uses = actions.nix-installer; }
             {
-              name = "Update flake inputs";
-              uses = actions.update-flake-inputs;
+              name = "Update all flake inputs";
+              run = "nix flake update";
+            }
+            {
+              name = "Create Pull Request";
+              uses = actions.create-pull-request;
               "with" = {
-                github-token = "\${{ secrets.PAT }}";
-                auto-merge = false;
+                token = "\${{ secrets.PAT }}";
+                branch = "chore/flake-update";
+                delete-branch = true;
                 commit-message = "chore(flake): update inputs";
-                pr-title = "chore(flake): update inputs";
-                pr-labels = "dependencies,nix";
+                title = "chore(flake): update inputs";
+                body = "Automated weekly `nix flake update` for all flake inputs.";
+                labels = "dependencies,nix";
               };
             }
           ];
