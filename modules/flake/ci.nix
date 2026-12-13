@@ -32,7 +32,10 @@ let
 
   checkoutStep = {
     uses = actions.checkout;
-    "with".persist-credentials = false;
+    "with" = {
+      persist-credentials = false;
+      fetch-depth = 0;
+    };
   };
 
   setupNixSteps = [
@@ -63,7 +66,7 @@ in
 
         concurrency = {
           group = "ci-\${{ github.head_ref || github.ref_name }}";
-          cancel-in-progress = "\${{ github.event_name == 'pull_request' }}";
+          cancel-in-progress = true;
         };
 
         permissions = { };
