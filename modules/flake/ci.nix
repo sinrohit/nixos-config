@@ -20,8 +20,7 @@ let
 
   vmTests = [
     "router-test"
-    "pocketbase-proxy-test"
-    "monitoring-test"
+    "dmz-test"
   ];
 
   actions = {

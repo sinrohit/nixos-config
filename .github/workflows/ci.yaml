@@ -48,8 +48,7 @@ jobs:
       matrix:
         test:
         - router-test
-        - pocketbase-proxy-test
-        - monitoring-test
+        - dmz-test
     timeout-minutes: 60
 name: ci
 'on':

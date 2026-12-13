@@ -5,8 +5,7 @@
     {
       checks = lib.optionalAttrs (system == "x86_64-linux") {
         router-test = import ../../tests/router.nix { inherit pkgs; };
-        pocketbase-proxy-test = import ../../tests/pocketbase-proxy.nix { inherit pkgs; };
-        monitoring-test = import ../../tests/monitoring.nix { inherit pkgs; };
+        dmz-test = import ../../tests/dmz.nix { inherit pkgs; };
       };
     };
 
