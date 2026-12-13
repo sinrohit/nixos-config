@@ -44,6 +44,7 @@
   environment.systemPackages = with pkgs; [
     restic
     deploy
+    wake-atlas
 
     # Neovim
     nil

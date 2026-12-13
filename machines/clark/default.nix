@@ -89,6 +89,8 @@
     lsd
     fzf
     inetutils
+    wakeonlan
+    wake-atlas
   ];
 
   environment.pathsToLink = [ "/share/bash-completion" ];

@@ -47,6 +47,8 @@
   environment.systemPackages = with pkgs; [
     git
     btop
+    wakeonlan
+    wake-atlas
   ];
 
   nixpkgs.hostPlatform = "aarch64-linux";
