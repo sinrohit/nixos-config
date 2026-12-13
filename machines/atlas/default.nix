@@ -9,6 +9,7 @@
     ./hardware-configuration.nix
     inputs.agenix.nixosModules.default
     inputs.rex.nixosModules.default
+    ../../modules/nixos/services/auto-suspend.nix
   ];
 
   boot = {
@@ -24,8 +25,12 @@
     useDHCP = false;
     nftables.enable = true;
 
+    interfaces.eno1.wakeOnLan.enable = true;
+
     networkmanager = {
       enable = true;
+      # 64 = NM_SETTING_WIRED_WAKE_ON_LAN_MAGIC (keeps WoL enabled when NM manages eno1)
+      settings.connection."ethernet.wake-on-lan" = 64;
       unmanaged = [
         "interface-name:cni*"
         "interface-name:flannel*"
@@ -61,6 +66,16 @@
     rex.enable = true;
   };
 
+  # Re-arm Wake-on-LAN before suspending in case the NIC driver or NetworkManager resets it
+  powerManagement.powerDownCommands = ''
+    ${pkgs.ethtool}/bin/ethtool -s eno1 wol g || true
+  '';
+
+  homelab.autoSuspend = {
+    enable = true;
+    idleMinutes = 10;
+  };
+
   nix.gc = {
     automatic = true;
     dates = "weekly";
@@ -79,6 +94,7 @@
     curl
     jq
     duf
+    ethtool
     deploy
   ];
 
