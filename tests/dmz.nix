@@ -1,5 +1,32 @@
 { pkgs, ... }:
 
+let
+  tcpListeners = pkgs.writeScript "tcp-listeners" ''
+    #!${pkgs.python3}/bin/python3
+    import socket, threading, time
+
+    def accept_loop(s):
+        while True:
+            conn, _ = s.accept()
+            conn.close()
+
+    for addr, port in [
+        ("10.0.0.1", 53),
+        ("10.0.0.50", 8080),
+        ("198.51.100.1", 443),
+        ("198.51.100.1", 7844),
+        ("198.51.100.1", 80),
+    ]:
+        s = socket.socket()
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind((addr, port))
+        s.listen(16)
+        threading.Thread(target=accept_loop, args=(s,), daemon=True).start()
+
+    while True:
+        time.sleep(3600)
+  '';
+in
 pkgs.testers.runNixOSTest {
   name = "dmz-test";
 
@@ -56,7 +83,7 @@ pkgs.testers.runNixOSTest {
 
     # Simulates home router/DNS (10.0.0.1), a LAN host (10.0.0.50), and public internet (198.51.100.1)
     ext =
-      { lib, pkgs, ... }:
+      { lib, ... }:
       {
         virtualisation.vlans = [ 1 ];
         networking = {
@@ -79,7 +106,17 @@ pkgs.testers.runNixOSTest {
             }
           ];
         };
-        environment.systemPackages = [ pkgs.python3 ];
+
+        systemd.services.test-listeners = {
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            ExecStart = "${tcpListeners}";
+            Restart = "on-failure";
+            RestartSec = "1s";
+          };
+        };
       };
 
     ingress =
@@ -121,10 +158,17 @@ pkgs.testers.runNixOSTest {
             interface = "eth1";
           };
         };
-        environment.systemPackages = [
-          pkgs.netcat
-          pkgs.python3
-        ];
+        systemd.services.app-http = {
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            ExecStart = "${pkgs.python3}/bin/python3 -m http.server 8080 --bind 10.20.0.14";
+            Restart = "on-failure";
+            RestartSec = "1s";
+          };
+        };
+        environment.systemPackages = [ pkgs.netcat ];
       };
 
     privapp =
@@ -145,10 +189,17 @@ pkgs.testers.runNixOSTest {
             interface = "eth1";
           };
         };
-        environment.systemPackages = [
-          pkgs.netcat
-          pkgs.python3
-        ];
+        systemd.services.app-http = {
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            ExecStart = "${pkgs.python3}/bin/python3 -m http.server 8080 --bind 10.10.0.10";
+            Restart = "on-failure";
+            RestartSec = "1s";
+          };
+        };
+        environment.systemPackages = [ pkgs.netcat ];
       };
   };
 
@@ -157,30 +208,10 @@ pkgs.testers.runNixOSTest {
 
     host.wait_for_unit("nftables.service")
     host.wait_for_unit("systemd-networkd.service")
-    ext.wait_for_unit("multi-user.target")
+    ext.wait_for_unit("test-listeners.service")
+    dmzapp.wait_for_unit("app-http.service")
+    privapp.wait_for_unit("app-http.service")
     ingress.wait_for_unit("multi-user.target")
-    dmzapp.wait_for_unit("multi-user.target")
-    privapp.wait_for_unit("multi-user.target")
-
-    # Start simple TCP listeners on simulated router DNS, LAN host, public internet, dmzapp, and privapp
-    ext.succeed("""
-      python3 -c '
-    import socket, threading
-    def serve(addr, port):
-        s = socket.socket()
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind((addr, port))
-        s.listen(16)
-        while True:
-            conn, _ = s.accept()
-            conn.close()
-    for target in [("10.0.0.1", 53), ("10.0.0.50", 8080), ("198.51.100.1", 443), ("198.51.100.1", 7844), ("198.51.100.1", 80)]:
-        threading.Thread(target=serve, args=target, daemon=True).start()
-    import time; time.sleep(3600)
-    ' &
-    """)
-    dmzapp.succeed("python3 -m http.server 8080 --bind 10.20.0.14 &")
-    privapp.succeed("python3 -m http.server 8080 --bind 10.10.0.10 &")
 
     ext.wait_for_open_port(443, "198.51.100.1")
     dmzapp.wait_for_open_port(8080, "10.20.0.14")
@@ -191,25 +222,25 @@ pkgs.testers.runNixOSTest {
     host.wait_until_succeeds("ip -4 addr show dev microvm-dmz | grep -q '10.20.0.1'")
 
     # 1. Ingress VM CAN reach DMZ app, router DNS (:53), and public Cloudflare ports (:443, :7844)
-    ingress.succeed("nc -z -w 3 10.20.0.14 8080")
-    ingress.succeed("nc -z -w 3 10.0.0.1 53")
-    ingress.succeed("nc -z -w 3 198.51.100.1 443")
-    ingress.succeed("nc -z -w 3 198.51.100.1 7844")
+    ingress.succeed("nc -z -w 2 10.20.0.14 8080")
+    ingress.succeed("nc -z -w 2 10.0.0.1 53")
+    ingress.succeed("nc -z -w 2 198.51.100.1 443")
+    ingress.succeed("nc -z -w 2 198.51.100.1 7844")
 
     # 2. Ingress VM CANNOT reach non-Cloudflare internet ports, home LAN, or private bridge VMs
-    ingress.fail("nc -z -w 3 198.51.100.1 80")
-    ingress.fail("nc -z -w 3 10.0.0.50 8080")
-    ingress.fail("nc -z -w 3 10.10.0.10 8080")
+    ingress.fail("nc -z -w 2 198.51.100.1 80")
+    ingress.fail("nc -z -w 2 10.0.0.50 8080")
+    ingress.fail("nc -z -w 2 10.10.0.10 8080")
 
     # 3. Air-gapped DMZ app VM CANNOT reach internet, router DNS, home LAN, or private bridge VMs
-    dmzapp.fail("nc -z -w 3 198.51.100.1 443")
-    dmzapp.fail("nc -z -w 3 10.0.0.1 53")
-    dmzapp.fail("nc -z -w 3 10.0.0.50 8080")
-    dmzapp.fail("nc -z -w 3 10.10.0.10 8080")
+    dmzapp.fail("nc -z -w 2 198.51.100.1 443")
+    dmzapp.fail("nc -z -w 2 10.0.0.1 53")
+    dmzapp.fail("nc -z -w 2 10.0.0.50 8080")
+    dmzapp.fail("nc -z -w 2 10.10.0.10 8080")
 
     # 4. Private bridge VM CANNOT reach internet, home LAN, or DMZ VMs
-    privapp.fail("nc -z -w 3 198.51.100.1 443")
-    privapp.fail("nc -z -w 3 10.0.0.50 8080")
-    privapp.fail("nc -z -w 3 10.20.0.14 8080")
+    privapp.fail("nc -z -w 2 198.51.100.1 443")
+    privapp.fail("nc -z -w 2 10.0.0.50 8080")
+    privapp.fail("nc -z -w 2 10.20.0.14 8080")
   '';
 }

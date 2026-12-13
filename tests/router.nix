@@ -107,6 +107,16 @@ pkgs.testers.runNixOSTest {
             }
           ];
         };
+        systemd.services.dot-stub = {
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+          wantedBy = [ "multi-user.target" ];
+          serviceConfig = {
+            ExecStart = "${pkgs.python3}/bin/python3 -m http.server 853 --bind 192.168.1.1";
+            Restart = "on-failure";
+            RestartSec = "1s";
+          };
+        };
         environment.systemPackages = [
           pkgs.curl
           pkgs.netcat
@@ -122,6 +132,8 @@ pkgs.testers.runNixOSTest {
     router.wait_for_unit("adguardhome.service")
     router.wait_for_unit("sshd.service")
     router.wait_for_unit("fail2ban.service")
+    wan.wait_for_unit("dot-stub.service")
+    wan.wait_for_open_port(853, "192.168.1.1")
 
     # Verify hardened router sysctls
     assert router.succeed("sysctl -n net.ipv4.ip_forward").strip() == "1"
@@ -144,16 +156,15 @@ pkgs.testers.runNixOSTest {
     assert resolved == "10.0.0.10", f"Expected 10.0.0.10, got {resolved!r}"
 
     # LAN -> Router: emergency SSH (:22) allowed, AdGuard Web UI (:3000) blocked
-    lan.succeed("nc -z -w 3 10.0.0.1 22")
-    lan.fail("nc -z -w 3 10.0.0.1 3000")
+    lan.succeed("nc -z -w 2 10.0.0.1 22")
+    lan.fail("nc -z -w 2 10.0.0.1 3000")
 
     # LAN -> WAN: DNS-over-TLS (:853) rejected
-    wan.succeed("nc -l -p 853 &")
-    lan.fail("nc -z -w 3 192.168.1.1 853")
+    lan.fail("nc -z -w 2 192.168.1.1 853")
 
     # WAN -> Router: all unsolicited inbound ports dropped (SSH, DNS, AdGuard UI)
-    wan.fail("nc -z -w 3 192.168.1.2 22")
-    wan.fail("nc -z -w 3 192.168.1.2 53")
-    wan.fail("nc -z -w 3 192.168.1.2 3000")
+    wan.fail("nc -z -w 2 192.168.1.2 22")
+    wan.fail("nc -z -w 2 192.168.1.2 53")
+    wan.fail("nc -z -w 2 192.168.1.2 3000")
   '';
 }
