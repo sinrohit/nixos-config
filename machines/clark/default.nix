@@ -184,6 +184,8 @@
           url = "tcp://atlas:22";
           interval = "2m";
           conditions = [ "[CONNECTED] == true" ];
+          # Atlas auto-suspends when idle and wakes on LAN; keep on status page without alerting
+          alerts = [ ];
         }
       ];
     };
