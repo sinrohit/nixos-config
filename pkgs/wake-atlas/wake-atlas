@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+MAC="${ATLAS_MAC:-98:fa:9b:05:85:d0}"
+BROADCAST="${ATLAS_BROADCAST:-10.0.0.255}"
+HOST="${ATLAS_HOST:-atlas}"
+RELAYS=("pi" "clark")
+
+WAIT=1
+CONNECT_SSH=0
+TIMEOUT=90
+
+usage() {
+  cat <<EOF
+Usage: wake-atlas [options]
+
+Wake the NixOS host '$HOST' ($MAC) via Wake-on-LAN.
+Sends a local broadcast when on the 10.0.0.0/24 LAN and relays via pi (or clark
+fallback) so it also works remotely over Tailscale or across Wi-Fi APs.
+
+Options:
+  --no-wait      Send magic packet(s) and exit without waiting for SSH
+  --ssh          Wait for $HOST to come up, then open an SSH session
+  --timeout SEC  Seconds to wait for $HOST to become reachable (default: $TIMEOUT)
+  -h, --help     Show this help message
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-wait)
+      WAIT=0
+      ;;
+    --ssh)
+      CONNECT_SSH=1
+      WAIT=1
+      ;;
+    --timeout)
+      if [ "$#" -lt 2 ] || ! [[ "$2" =~ ^[0-9]+$ ]]; then
+        echo "Error: --timeout requires a numeric value in seconds" >&2
+        exit 1
+      fi
+      TIMEOUT="$2"
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+is_host_up() {
+  local target_host target_port
+  target_host="$(ssh -G "$HOST" | awk '/^hostname / { print $2; exit }')"
+  target_port="$(ssh -G "$HOST" | awk '/^port / { print $2; exit }')"
+  nc -z -w 2 "$target_host" "$target_port" >/dev/null 2>&1
+}
+
+on_lan() {
+  if command -v ip >/dev/null 2>&1; then
+    ip -4 addr show 2>/dev/null | grep -q 'inet 10\.0\.0\.'
+  elif command -v ifconfig >/dev/null 2>&1; then
+    ifconfig 2>/dev/null | grep -q 'inet 10\.0\.0\.'
+  else
+    return 1
+  fi
+}
+
+if is_host_up; then
+  echo "$HOST is already up."
+  if [ "$CONNECT_SSH" -eq 1 ]; then
+    exec ssh "$HOST"
+  fi
+  exit 0
+fi
+
+sent=0
+
+if on_lan; then
+  echo "Sending local Wake-on-LAN packet to $MAC via $BROADCAST..."
+  if wakeonlan -i "$BROADCAST" "$MAC" >/dev/null; then
+    sent=1
+  fi
+fi
+
+local_host="$(hostname -s 2>/dev/null || hostname)"
+is_relay=0
+for r in "${RELAYS[@]}"; do
+  if [ "$local_host" = "$r" ]; then
+    is_relay=1
+    break
+  fi
+done
+
+if [ "$is_relay" -eq 0 ]; then
+  for relay in "${RELAYS[@]}"; do
+    echo "Relaying Wake-on-LAN packet via $relay..."
+    if ssh -o ConnectTimeout=5 -o BatchMode=yes "$relay" "wakeonlan -i $BROADCAST $MAC" >/dev/null 2>&1; then
+      sent=1
+      break
+    else
+      echo "Warning: could not relay via $relay" >&2
+    fi
+  done
+fi
+
+if [ "$sent" -eq 0 ]; then
+  echo "Error: failed to send Wake-on-LAN packet (not on LAN and no relay reachable)" >&2
+  exit 1
+fi
+
+if [ "$WAIT" -eq 0 ]; then
+  exit 0
+fi
+
+echo "Waiting for $HOST to come up (timeout: ${TIMEOUT}s)..."
+elapsed=0
+while [ "$elapsed" -lt "$TIMEOUT" ]; do
+  if is_host_up; then
+    echo "$HOST is up (${elapsed}s)."
+    if [ "$CONNECT_SSH" -eq 1 ]; then
+      exec ssh "$HOST"
+    fi
+    exit 0
+  fi
+  sleep 2
+  elapsed=$((elapsed + 2))
+done
+
+echo "Error: timed out after ${TIMEOUT}s waiting for $HOST" >&2
+exit 1

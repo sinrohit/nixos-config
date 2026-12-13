@@ -6,7 +6,7 @@
     }:
     {
       packages = {
-        inherit (pkgs) deploy;
+        inherit (pkgs) deploy wake-atlas;
       };
     };
 }

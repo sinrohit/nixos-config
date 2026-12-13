@@ -11,6 +11,7 @@ in
 {
   xmobar-custom = final.callPackage ../pkgs/xmobar { };
   deploy = final.callPackage ../pkgs/deploy { };
+  wake-atlas = final.callPackage ../pkgs/wake-atlas { };
   # gh CLI on stable has bugs, and we want the latest versions of these packages.
   inherit (unstable)
     gh
