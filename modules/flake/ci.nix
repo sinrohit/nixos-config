@@ -121,7 +121,7 @@ in
 
         jobs.update-inputs = {
           steps = [
-            (checkoutStep // { "with".token = "\${{ secrets.PAT }}"; })
+            checkoutStep
             { uses = actions.nix-installer; }
             {
               name = "Update all flake inputs";
