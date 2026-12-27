@@ -57,12 +57,13 @@
       "@wheel"
     ];
 
-    # Do not trust third-party binary caches on the internet-facing router
     extra-substituters = lib.mkForce [ ];
     extra-trusted-public-keys = lib.mkForce [ ];
   };
 
   services = {
+    irqbalance.enable = true;
+
     openssh.enable = true;
 
     tailscale = {
@@ -70,6 +71,24 @@
       useRoutingFeatures = "server";
       extraSetFlags = [ "--advertise-exit-node" ];
     };
+  };
+
+  # Spread RX softirq packet processing across all 4 CPU cores on wan0/lan0
+  systemd.services.net-rps = {
+    description = "Enable Receive Packet Steering (RPS) on router NICs";
+    after = [ "systemd-networkd.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      for q in /sys/class/net/wan0/queues/rx-*/rps_cpus /sys/class/net/lan0/queues/rx-*/rps_cpus; do
+        if [ -w "$q" ]; then
+          echo f > "$q"
+        fi
+      done
+    '';
   };
 
   nix.gc.automatic = true;
