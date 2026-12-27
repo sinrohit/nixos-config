@@ -68,6 +68,11 @@ in
         prefer-ip6 = false;
         edns-buffer-size = 1232;
         prefetch = true;
+        prefetch-key = true;
+        serve-expired = true;
+        serve-expired-ttl = 86400;
+        msg-cache-size = "32m";
+        rrset-cache-size = "64m";
         num-threads = 2;
         so-rcvbuf = "1m";
         qname-minimisation = true;

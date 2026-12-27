@@ -46,8 +46,8 @@ in
 
     ratelimit = lib.mkOption {
       type = lib.types.int;
-      default = 20;
-      description = "Max DNS requests per second per client";
+      default = 0;
+      description = "Max DNS requests per second per client (0 = unlimited; port 53 is LAN/Tailscale-only)";
     };
 
     filters = lib.mkOption {
