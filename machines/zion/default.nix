@@ -44,6 +44,7 @@
   environment.systemPackages = with pkgs; [
     restic
     deploy
+    rom
   ];
 
   system.stateVersion = 5;

@@ -20,6 +20,7 @@ in
     rust-analyzer
     immich
     trilium-server
+    rom
     ;
   st = inputs.st.packages.${system}.st-snazzy;
   neovim = inputs.neovim.packages.${system}.default;
