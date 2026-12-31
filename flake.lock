@@ -277,11 +277,11 @@
         "prime99": "prime99"
       },
       "locked": {
-        "lastModified": 1798208160,
-        "narHash": "sha256-YXUc/XyTBJub+In/C6jFScqKZx3ilAVLqTdKDgbjvkc=",
+        "lastModified": 1798726030,
+        "narHash": "sha256-6sVyz0tkq5PVprhhyJhWfqzmhzAJF9/e55NCIAvdx0U=",
         "owner": "sinrohit",
         "repo": "nvim",
-        "rev": "e1a0170141e887dcf00e51e0c6211e40541a7f0d",
+        "rev": "09266c1552276cf543552cf1f8724b0cf91dfa83",
         "type": "github"
       },
       "original": {
